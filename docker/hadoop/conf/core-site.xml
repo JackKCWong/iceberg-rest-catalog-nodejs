@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+<configuration>
+  <!-- S3 Configuration -->
+  <property>
+    <name>fs.s3a.endpoint</name>
+    <value>http://minio:9000</value>
+    <description>AWS S3 endpoint to connect to</description>
+  </property>
+
+  <property>
+    <name>fs.s3a.access.key</name>
+    <value>minioadmin</value>
+    <description>AWS access key ID</description>
+  </property>
+
+  <property>
+    <name>fs.s3a.secret.key</name>
+    <value>minioadmin123</value>
+    <description>AWS secret access key</description>
+  </property>
+
+  <property>
+    <name>fs.s3a.path.style.access</name>
+    <value>true</value>
+    <description>Enable S3 path style access</description>
+  </property>
+
+  <property>
+    <name>fs.s3a.impl</name>
+    <value>org.apache.hadoop.fs.s3a.S3AFileSystem</value>
+    <description>The implementation class of the S3A Filesystem</description>
+  </property>
+
+  <property>
+    <name>fs.s3a.connection.ssl.enabled</name>
+    <value>false</value>
+    <description>Disable SSL for local development</description>
+  </property>
+
+  <property>
+    <name>fs.s3a.fast.upload</name>
+    <value>true</value>
+    <description>Use S3 fast upload</description>
+  </property>
+
+  <property>
+    <name>fs.s3a.fast.upload.buffer</name>
+    <value>disk</value>
+    <description>Buffer type for S3 fast upload</description>
+  </property>
+
+  <property>
+    <name>fs.s3a.multipart.size</name>
+    <value>67108864</value>
+    <description>64MB multipart size</description>
+  </property>
+
+  <property>
+    <name>fs.s3a.multipart.threshold</name>
+    <value>33554432</value>
+    <description>32MB multipart threshold</description>
+  </property>
+
+  <!-- Filesystem Configuration -->
+  <property>
+    <name>fs.defaultFS</name>
+    <value>s3a://warehouse/</value>
+    <description>The default filesystem for Hadoop</description>
+  </property>
+
+  <property>
+    <name>hadoop.tmp.dir</name>
+    <value>/tmp/hadoop</value>
+    <description>Base for temporary directories</description>
+  </property>
+
+  <!-- Security Configuration -->
+  <property>
+    <name>hadoop.security.authentication</name>
+    <value>simple</value>
+    <description>Simple authentication</description>
+  </property>
+
+  <!-- Performance Configuration -->
+  <property>
+    <name>io.file.buffer.size</name>
+    <value>65536</value>
+    <description>Buffer size for sequence files</description>
+  </property>
+
+  <property>
+    <name>fs.trash.interval</name>
+    <value>1440</value>
+    <description>Number of minutes after which the trash checkpoint is deleted</description>
+  </property>
+
+  <!-- Iceberg Configuration -->
+  <property>
+    <name>iceberg.engine.hive.enabled</name>
+    <value>true</value>
+    <description>Enable Iceberg support</description>
+  </property>
+</configuration>

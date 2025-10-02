@@ -1,0 +1,122 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database for Hive Metastore
+  postgres:
+    image: postgres:15
+    container_name: iceberg-postgres
+    hostname: postgres
+    environment:
+      POSTGRES_USER: hiveuser
+      POSTGRES_PASSWORD: hivepassword
+      POSTGRES_DB: hive_metastore
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d
+    networks:
+      - iceberg-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hiveuser -d hive_metastore"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # MinIO S3-compatible Storage
+  minio:
+    image: minio/minio:latest
+    container_name: iceberg-minio
+    hostname: minio
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+      - ./docker/minio/config:/root/.minio
+    networks:
+      - iceberg-network
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  # Hive Metastore
+  hive-metastore:
+    image: apache/hive:4.0.0
+    container_name: iceberg-hive-metastore
+    hostname: hive-metastore
+    environment:
+      SERVICE_NAME: metastore
+      DB_DRIVER: postgres
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: hiveuser
+      DB_PASSWORD: hivepassword
+      DB_NAME: hive_metastore
+      METASTORE_WAREHOUSE_DIR: s3a://warehouse/
+      METASTORE_SCHEMA_VERIFICATION: "true"
+      METASTORE_AUTO_CREATE_ALL: "true"
+      METASTORE_EVENT_CLEANUP_ENABLED: "true"
+      METASTORE_EVENT_DB_LISTENER_AUTOCREATE: "true"
+      METASTORE_EXPRESSION_PROXY: "com.google.common.reflect.TypeToken"
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin123
+      AWS_REGION: us-east-1
+      S3_ENDPOINT: http://minio:9000
+      S3_PATH_STYLE_ACCESS: "true"
+    ports:
+      - "9083:9083"
+    volumes:
+      - ./docker/hive/conf:/opt/hive/conf
+      - ./docker/hadoop/conf:/opt/hadoop/etc/hadoop
+    networks:
+      - iceberg-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9083/healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # MinIO Client for bucket creation
+  minio-setup:
+    image: minio/mc:latest
+    container_name: iceberg-minio-setup
+    depends_on:
+      minio:
+        condition: service_healthy
+    networks:
+      - iceberg-network
+    entrypoint: >
+      /bin/sh -c "
+      /usr/bin/mc alias set myminio http://minio:9000 minioadmin minioadmin123;
+      /usr/bin/mc mb myminio/warehouse;
+      /usr/bin/mc mb myminio/iceberg-data;
+      /usr/bin/mc policy set public myminio/warehouse;
+      /usr/bin/mc policy set public myminio/iceberg-data;
+      exit 0;
+      "
+
+volumes:
+  postgres_data:
+    driver: local
+  minio_data:
+    driver: local
+
+networks:
+  iceberg-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+<configuration>
+  <!-- Since we're using S3, we don't need HDFS configuration, but keeping for completeness -->
+  <property>
+    <name>dfs.replication</name>
+    <value>1</value>
+    <description>Default block replication</description>
+  </property>
+
+  <property>
+    <name>dfs.namenode.name.dir</name>
+    <value>file:///tmp/hadoop/dfs/name</value>
+    <description>Determines where on the local filesystem the DFS name node should store the name table</description>
+  </property>
+
+  <property>
+    <name>dfs.datanode.data.dir</name>
+    <value>file:///tmp/hadoop/dfs/data</value>
+    <description>Determines where on the local filesystem an DFS data node should store its blocks</description>
+  </property>
+
+  <property>
+    <name>dfs.permissions</name>
+    <value>false</value>
+    <description>If true, enable HDFS permissions checking</description>
+  </property>
+</configuration>
